@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Secure Connect & Communication Platform — Lab 4</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    header {
+      max-width: 1200px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    .badge {
+      background: #0284c7;
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+    .grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    textarea { resize: vertical; min-height: 68px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 110px; }
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.86rem;
+      background: var(--accent);
+      color: #0f172a;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button.danger { background: var(--red); color: #fff; }
+    button.success { background: var(--green); color: #052e16; }
+    .log-box {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      min-height: 120px;
+      max-height: 230px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .note-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .note-item h4 { margin: 0 0 4px; font-size: 0.95rem; }
+    .note-item p { margin: 0 0 8px; font-size: 0.85rem; color: var(--muted); }
+    .status-line { font-size: 0.82rem; color: var(--amber); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Secure Connect &amp; Communication Platform (Lab 4)</h1>
+      <div class="status-line" id="authStatus">Not authenticated</div>
+    </div>
+    <span class="badge">Express + JWT + bcrypt + MongoDB + Socket.IO</span>
+  </header>
+
+  <main class="grid">
+    <!-- 1. Auth Panel -->
+    <section class="card">
+      <h2>1. Authentication</h2>
+      <div class="row">
+        <div>
+          <label for="username">Username</label>
+          <input id="username" placeholder="victor" />
+        </div>
+        <div>
+          <label for="role">Role (signup)</label>
+          <select id="role">
+            <option value="user">user</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="victor@example.com" />
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="123456" />
+      </div>
+      <div class="row">
+        <button onclick="signup()">Sign Up</button>
+        <button class="success" onclick="login()">Log In</button>
+        <button class="secondary" onclick="getMe()">GET /me</button>
+        <button class="danger" onclick="logout()">Log Out</button>
+      </div>
+      <div class="log-box" id="authOutput">Auth responses will appear here...</div>
+    </section>
+
+    <!-- 2. Notes CRUD Panel -->
+    <section class="card">
+      <h2>2. Secure Notes API</h2>
+      <div>
+        <label for="noteTitle">Title</label>
+        <input id="noteTitle" placeholder="My First Note" />
+      </div>
+      <div>
+        <label for="noteContent">Content</label>
+        <textarea id="noteContent" placeholder="This is my first note of web dev -III"></textarea>
+      </div>
+      <div class="row">
+        <button onclick="createNote()">Create Note</button>
+        <button class="secondary" onclick="fetchNotes()">Load My Notes</button>
+      </div>
+      <div id="notesList"></div>
+      <div class="log-box" id="notesOutput">Notes API responses will appear here...</div>
+    </section>
+
+    <!-- 3. Real-Time Chat Panel -->
+    <section class="card">
+      <h2>3. Real-Time Chat (Socket.IO)</h2>
+      <div class="row">
+        <div>
+          <label for="chatName">Display Name</label>
+          <input id="chatName" placeholder="Aditi" />
+        </div>
+        <div>
+          <label for="chatRoom">Room</label>
+          <input id="chatRoom" value="general" />
+        </div>
+      </div>
+      <div class="row">
+        <button onclick="connectChat()">Connect &amp; Join</button>
+        <button class="secondary" onclick="disconnectChat()">Disconnect</button>
+      </div>
+      <div class="log-box" id="chatLog">Chat messages will appear here...</div>
+      <div class="row">
+        <input id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="success" style="flex:0 0 auto;" onclick="sendChat()">Send</button>
+      </div>
+    </section>
+
+    <!-- 4. Admin RBAC Panel -->
+    <section class="card">
+      <h2>4. Admin &amp; EventEmitter Audit (RBAC)</h2>
+      <div class="row">
+        <button onclick="adminFetch('/api/admin/users')">All Users</button>
+        <button class="secondary" onclick="adminFetch('/api/admin/notes')">All Notes</button>
+        <button class="secondary" onclick="adminFetch('/api/admin/events')">Event Log</button>
+      </div>
+      <div class="log-box" id="adminOutput">Requires admin role JWT...</div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    let jwtToken = localStorage.getItem('lab4_jwt') || '';
+    let socket = null;
+
+    function updateStatus(user) {
+      const el = document.getElementById('authStatus');
+      if (user) {
+        el.textContent = `Logged in as ${user.username} (${user.role}) — ${user.email}`;
+      } else if (jwtToken) {
+        el.textContent = 'JWT stored in browser (click GET /me to inspect)';
+      } else {
+        el.textContent = 'Not authenticated';
+      }
+    }
+
+    function authHeaders() {
+      const headers = { 'Content-Type': 'application/json' };
+      if (jwtToken) headers['Authorization'] = `Bearer ${jwtToken}`;
+      return headers;
+    }
+
+    function showJson(elementId, status, data) {
+      document.getElementById(elementId).textContent = `HTTP ${status}\n` + JSON.stringify(data, null, 2);
+    }
+
+    async function signup() {
+      const body = {
+        username: document.getElementById('username').value,
+        email: document.getElementById('email').value,
+        password: document.getElementById('password').value,
+        role: document.getElementById('role').value,
+      };
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      showJson('authOutput', res.status, await res.json());
+    }
+
+    async function login() {
+      const body = {
+        email: document.getElementById('email').value,
+        username: document.getElementById('username').value,
+        password: document.getElementById('password').value,
+      };
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        jwtToken = data.token;
+        localStorage.setItem('lab4_jwt', jwtToken);
+        updateStatus(data.user);
+      }
+      showJson('authOutput', res.status, data);
+    }
+
+    async function getMe() {
+      const res = await fetch('/api/auth/me', { headers: authHeaders(), credentials: 'include' });
+      const data = await res.json();
+      if (res.ok) updateStatus(data);
+      showJson('authOutput', res.status, data);
+    }
+
+    async function logout() {
+      const res = await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      jwtToken = '';
+      localStorage.removeItem('lab4_jwt');
+      updateStatus(null);
+      showJson('authOutput', res.status, await res.json());
+    }
+
+    async function createNote() {
+      const body = {
+        title: document.getElementById('noteTitle').value,
+        content: document.getElementById('noteContent').value,
+      };
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: authHeaders(),
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      showJson('notesOutput', res.status, data);
+      if (res.ok) fetchNotes();
+    }
+
+    async function fetchNotes() {
+      const res = await fetch('/api/notes', { headers: authHeaders(), credentials: 'include' });
+      const data = await res.json();
+      showJson('notesOutput', res.status, data);
+      const list = document.getElementById('notesList');
+      list.innerHTML = '';
+      if (Array.isArray(data)) {
+        data.forEach((n) => {
+          const div = document.createElement('div');
+          div.className = 'note-item';
+          div.innerHTML = `
+            <h4>${escapeHtml(n.title)}</h4>
+            <p>${escapeHtml(n.content)}</p>
+            <div class="row">
+              <button class="secondary" onclick="editNote('${n._id}')">Edit</button>
+              <button class="danger" onclick="deleteNote('${n._id}')">Delete</button>
+            </div>`;
+          list.appendChild(div);
+        });
+      }
+    }
+
+    async function editNote(id) {
+      const title = prompt('New title:');
+      const content = prompt('New content:');
+      if (!title && !content) return;
+      const body = {};
+      if (title) body.title = title;
+      if (content) body.content = content;
+      const res = await fetch(`/api/notes/${id}`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+      showJson('notesOutput', res.status, await res.json());
+      if (res.ok) fetchNotes();
+    }
+
+    async function deleteNote(id) {
+      const res = await fetch(`/api/notes/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+        credentials: 'include',
+      });
+      showJson('notesOutput', res.status, await res.json());
+      if (res.ok) fetchNotes();
+    }
+
+    async function adminFetch(url) {
+      const res = await fetch(url, { headers: authHeaders(), credentials: 'include' });
+      showJson('adminOutput', res.status, await res.json());
+    }
+
+    function appendChat(line) {
+      const box = document.getElementById('chatLog');
+      if (box.textContent === 'Chat messages will appear here...') box.textContent = '';
+      box.textContent += line + '\n';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function connectChat() {
+      if (socket) socket.disconnect();
+      const room = document.getElementById('chatRoom').value.trim() || 'general';
+      const username = document.getElementById('chatName').value.trim();
+
+      socket = io({ auth: jwtToken ? { token: jwtToken } : {} });
+
+      socket.on('connect', () => {
+        appendChat(`Connected (${socket.id})`);
+        socket.emit('joinRoom', { room, username });
+      });
+      socket.on('roomJoined', (info) => appendChat(`Joined room: ${info.room}`));
+      socket.on('systemMessage', (msg) => appendChat(`[system] ${msg.message}`));
+      socket.on('chatMessage', (msg) => appendChat(`[${msg.room}] ${msg.sender}: ${msg.message}`));
+      socket.on('connect_error', (err) => appendChat(`Connection error: ${err.message}`));
+    }
+
+    function disconnectChat() {
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+        appendChat('Disconnected.');
+      }
+    }
+
+    function sendChat() {
+      if (!socket) return alert('Connect to chat first');
+      const input = document.getElementById('chatInput');
+      const message = input.value.trim();
+      if (!message) return;
+      socket.emit('chatMessage', {
+        room: document.getElementById('chatRoom').value.trim() || 'general',
+        username: document.getElementById('chatName').value.trim(),
+        message,
+      });
+      input.value = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    updateStatus(null);
+  </script>
+</body>
+</html>

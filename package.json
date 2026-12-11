@@ -1,0 +1,28 @@
+{
+  "name": "secure-connect-lab4",
+  "version": "1.0.0",
+  "description": "Lab 4 - Secure Connect and Communication Platform (Web Dev III, Unit 4)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "verify": "node scripts/verify.js"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "jwt",
+    "bcrypt",
+    "socket.io",
+    "mongodb",
+    "rbac"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.4",
+    "socket.io": "^4.8.4"
+  }
+}
